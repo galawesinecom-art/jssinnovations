@@ -417,7 +417,7 @@ button.pill.line{border:1.5px solid rgba(255,255,255,.35)}
         <div>
           <div class="eyebrow">Contact</div>
           <h2 style="margin-top:16px">Tell us about your <span class="grad">project</span></h2>
-          <p class="cnote">Fill in the form and we will get back to you, or reach us directly.</p>
+          <p class="cnote">Fill in the form and your request goes straight to our inbox. Or reach us directly.</p>
           <div class="rows">
             <div class="row"><span class="k">Phone</span><span class="v" id="v-phone"><a href="tel:+27665688929">066 568 8929</a></span><button class="copy" data-copy="v-phone" type="button">Copy</button></div>
             <div class="row"><span class="k">Email</span><span class="v" id="v-mail"><a href="mailto:jss.innovations.pty@gmail.com">jss.innovations.pty@gmail.com</a></span><button class="copy" data-copy="v-mail" type="button">Copy</button></div>
@@ -440,12 +440,18 @@ button.pill.line{border:1.5px solid rgba(255,255,255,.35)}
                 </select></div>
             <div class="fld"><label for="f-where">Where is the job?</label><input id="f-where" name="where" placeholder="Suburb or town" autocomplete="address-level2"></div>
             <div class="fld"><label for="f-msg">Tell us about the project *</label><textarea id="f-msg" name="msg" rows="4" placeholder="What needs to be done, roughly how big is the job, and when do you need it?" required></textarea></div>
+            <input type="text" id="f-honey" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
             <div class="ferr" id="f-err" role="alert" hidden></div>
-            <button class="pill send" type="submit">Prepare my request</button>
+            <button class="pill send" id="f-send" type="submit">Send my request</button>
           </form>
+          <div class="done" id="enq-sent" hidden>
+            <h3>Request sent</h3>
+            <p id="enq-sent-msg"></p>
+            <div class="acts"><button class="pill line" id="enq-again" type="button">Send another request</button></div>
+          </div>
           <div class="done" id="enq-done" hidden>
-            <h3>Your request is ready</h3>
-            <p>Check it below, then send it from your email app. You can also copy it and send it by any method you like, or call us on 066 568 8929.</p>
+            <h3>Send it from your email</h3>
+            <p id="enq-lead">We could not send your request automatically. Check it below, then send it from your email app. You can also copy it, or call us on 066 568 8929.</p>
             <pre id="enq-out"></pre>
             <div class="acts">
               <a class="pill" id="enq-mail" href="#">Open in email app</a>
@@ -505,9 +511,16 @@ button.pill.line{border:1.5px solid rgba(255,255,255,.35)}
 
 (function(){
   var f=document.getElementById('enq');if(!f)return;
-  var done=document.getElementById('enq-done'),out=document.getElementById('enq-out'),err=document.getElementById('f-err');
-  var TO='jss.innovations.pty@gmail.com';
+  var done=document.getElementById('enq-done'),sent=document.getElementById('enq-sent'),out=document.getElementById('enq-out'),err=document.getElementById('f-err'),btn=document.getElementById('f-send');
+  var TO='jss.innovations.pty@gmail.com',ENDPOINT='https://formsubmit.co/ajax/'+TO;
   function v(id){return document.getElementById(id).value.trim()}
+  function showFallback(text,lead){
+    out.textContent=text;
+    document.getElementById('enq-lead').textContent=lead;
+    document.getElementById('enq-mail').href='mailto:'+TO+'?subject='+encodeURIComponent('Quote request: '+v('f-service'))+'&body='+encodeURIComponent(text);
+    document.getElementById('enq-note').textContent='If the button does nothing on your device, use Copy message and send it to '+TO+'.';
+    f.hidden=true;sent.hidden=true;done.hidden=false;
+  }
   f.addEventListener('submit',function(e){
     e.preventDefault();
     var req=['f-name','f-phone','f-service','f-msg'],bad=[];
@@ -523,12 +536,23 @@ button.pill.line{border:1.5px solid rgba(255,255,255,.35)}
     if(v('f-where'))lines.push('Location: '+v('f-where'));
     lines.push('','Project details:',v('f-msg'));
     var text=lines.join('\n');
-    out.textContent=text;
-    document.getElementById('enq-mail').href='mailto:'+TO+'?subject='+encodeURIComponent('Quote request: '+v('f-service'))+'&body='+encodeURIComponent(text);
-    document.getElementById('enq-note').textContent='If the button does nothing on your device, use Copy message and send it to '+TO+'.';
-    f.hidden=true;done.hidden=false;done.scrollIntoView({block:'nearest',behavior:'smooth'});
+    btn.disabled=true;btn.textContent='Sending...';
+    var payload={name:v('f-name'),phone:v('f-phone'),email:em||'Not given',service:v('f-service'),location:v('f-where')||'Not given',message:v('f-msg'),_subject:'Quote request: '+v('f-service')+' ('+v('f-name')+')',_template:'table',_captcha:'false',_honey:document.getElementById('f-honey').value};
+    if(em)payload._replyto=em;
+    var ctl=('AbortController' in window)?new AbortController():null,timer=ctl?setTimeout(function(){ctl.abort()},12000):null;
+    fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),signal:ctl?ctl.signal:undefined})
+    .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})})
+    .then(function(x){
+      var ok=x.ok&&(x.d.success===true||x.d.success==='true')&&!/activat/i.test(String(x.d.message||''));
+      if(!ok)throw new Error('not sent');
+      document.getElementById('enq-sent-msg').textContent='Thank you, '+v('f-name')+'. We have your request and will contact you on '+v('f-phone')+'. You can also call us on 066 568 8929.';
+      f.hidden=true;done.hidden=true;sent.hidden=false;f.reset();
+    })
+    .catch(function(){showFallback(text,'We could not send your request automatically. Check it below, then send it from your email app. You can also copy it, or call us on 066 568 8929.')})
+    .then(function(){if(timer)clearTimeout(timer);btn.disabled=false;btn.textContent='Send my request'});
   });
   document.getElementById('enq-edit').addEventListener('click',function(){done.hidden=true;f.hidden=false;document.getElementById('f-name').focus()});
+  document.getElementById('enq-again').addEventListener('click',function(){sent.hidden=true;f.hidden=false;document.getElementById('f-name').focus()});
   var cb=document.getElementById('enq-copy');
   cb.addEventListener('click',function(){
     function ok(){cb.textContent='Copied';setTimeout(function(){cb.textContent='Copy message'},1600)}
