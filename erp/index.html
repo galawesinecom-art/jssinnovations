@@ -64,18 +64,37 @@ main{padding-top:16px}h1{font-size:21px}
 <nav class="tabs" id="tabs"></nav>
 <div id="modal"></div>
 <div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-/* Standalone mode: no Claude runtime, so keep data in this browser's localStorage */
-if(!window.claude){window.__LOCAL=true;(function(){
- let store={};try{store=JSON.parse(localStorage.getItem('jss_erp_v1')||'{}')}catch(e){}
- const subs=[];const save=()=>{try{localStorage.setItem('jss_erp_v1',JSON.stringify(store))}catch(e){}};
+/* Online mode: Supabase login + table "records". Needs sign-in before data loads. */
+(function(){
+ const SB_URL='https://detspdnodoevnleisyjd.supabase.co',SB_KEY='sb_publishable_OqaQRBrnGy6GqEYoLaFE5A_lchNvIp_';
+ const sb=window.supabase.createClient(SB_URL,SB_KEY);
+ let cache={};const subs=[];let ready=null;
  const notify=()=>subs.forEach(f=>f());
- const sd=p=>({id:p.split('/').pop(),exists:p in store,data:()=>store[p],metadata:{fromCache:false}});
+ const split=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]};
+ const sd=p=>({id:p.split('/').pop(),exists:p in cache,data:()=>cache[p],metadata:{fromCache:false}});
  const rid=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
- const ref=p=>({id:p.split('/').pop(),path:p,set:async d=>{store[p]=JSON.parse(JSON.stringify(d));save();notify()},delete:async()=>{delete store[p];save();notify()},onSnapshot(n){const f=()=>n(sd(p));subs.push(f);setTimeout(f,0);return()=>{}}});
- const coll=c=>({onSnapshot(n){const f=()=>{const d=Object.keys(store).filter(k=>k.startsWith(c+'/')&&k.split('/').length===2).sort().map(sd);n({docs:d,size:d.length,metadata:{fromCache:false}})};subs.push(f);setTimeout(f,0);return()=>{}},doc:id=>ref(c+'/'+(id||rid())),add:async d=>{const r=ref(c+'/'+rid());await r.set(d);return r}});
- window.claude={use:async n=>n==='db'?{doc:ref,collection:coll}:n==='user'?{can:async()=>true}:n==='downloads'?{save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return{status:'saved'}}}:null};
-})()}
+ async function load(){const {data,error}=await sb.from('records').select('collection,id,data');if(error)throw error;const c={};data.forEach(r=>{c[r.collection+'/'+r.id]=r.data});cache=c;notify()}
+ const ref=p=>({id:p.split('/').pop(),path:p,
+  set:async d=>{const[c,i]=split(p);const {error}=await sb.from('records').upsert({collection:c,id:i,data:JSON.parse(JSON.stringify(d)),updated_at:new Date().toISOString()});if(error)throw error;cache[p]=JSON.parse(JSON.stringify(d));notify()},
+  delete:async()=>{const[c,i]=split(p);const {error}=await sb.from('records').delete().eq('collection',c).eq('id',i);if(error)throw error;delete cache[p];notify()},
+  onSnapshot(n){const f=()=>n(sd(p));subs.push(f);setTimeout(f,0);return()=>{}}});
+ const coll=c=>({onSnapshot(n){const f=()=>{const d=Object.keys(cache).filter(k=>k.startsWith(c+'/')&&k.split('/').length===2).sort().map(sd);n({docs:d,size:d.length,metadata:{fromCache:false}})};subs.push(f);setTimeout(f,0);return()=>{}},doc:id=>ref(c+'/'+(id||rid())),add:async d=>{const r=ref(c+'/'+rid());await r.set(d);return r}});
+ const box=document.createElement('div');
+ box.style.cssText='position:fixed;inset:0;background:#1B2A4E;z-index:99;display:none;place-items:center;padding:16px';
+ box.innerHTML='<form id="lg" style="background:#fff;color:#1a2238;border-radius:16px;padding:24px;width:min(380px,100%);font:15px system-ui"><h2 style="margin:0 0 4px">JSS Business Desk</h2><p style="margin:0 0 16px;color:#6b7592">Sign in to continue</p><label style="font-size:12px;font-weight:600">Email</label><input id="lge" type="email" autocomplete="username" required style="width:100%;padding:10px;margin:4px 0 12px;border:1px solid #ccd;border-radius:9px;font:inherit"><label style="font-size:12px;font-weight:600">Password</label><input id="lgp" type="password" autocomplete="current-password" required style="width:100%;padding:10px;margin:4px 0 12px;border:1px solid #ccd;border-radius:9px;font:inherit"><div id="lgm" style="color:#d64545;min-height:20px;font-size:14px"></div><button style="width:100%;background:#F58220;color:#fff;border:0;border-radius:10px;padding:11px;font-weight:700;font:inherit;cursor:pointer">Sign in</button></form>';
+ document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(box));
+ function start(){if(ready)return ready;ready=new Promise(async res=>{
+  const fin=async()=>{box.style.display='none';try{await load()}catch(e){console.error(e)}setInterval(()=>{if(!document.hidden&&!document.querySelector('#modal .modal')&&!/Editing|Quote|Invoice/.test(''))load().catch(()=>{})},30000);res({doc:ref,collection:coll})};
+  const {data}=await sb.auth.getSession();
+  if(data.session){fin();return}
+  box.style.display='grid';
+  box.querySelector('#lg').onsubmit=async e=>{e.preventDefault();const m=box.querySelector('#lgm');m.textContent='';const {error}=await sb.auth.signInWithPassword({email:box.querySelector('#lge').value.trim(),password:box.querySelector('#lgp').value});if(error){m.textContent='Wrong email or password.';return}fin()};
+ });return ready}
+ window.__ONLINE=true;window.__SIGNOUT=async()=>{await sb.auth.signOut();location.reload()};
+ window.claude={use:async n=>n==='db'?await start():n==='user'?{can:async()=>true}:n==='downloads'?{save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return{status:'saved'}}}:null};
+})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -107,7 +126,7 @@ function nextNo(type){const pre=type==='quote'?S.co.quotePrefix:S.co.invPrefix;l
 
 /* ---------- render ---------- */
 function renderNav(){
- document.getElementById('side').innerHTML=`<div class="brand"><div class="lg"><img src="${LOGO}" alt=""></div><div><b>JSS Business Desk</b><small>Quotes &amp; Invoices</small></div></div>`+NAV.map(([k,l,i])=>`<button class="nav ${V.view===k||(V.view==='edit'&&((k==='quotes'&&V.draft?.type==='quote')||(k==='invoices'&&V.draft?.type==='invoice')))?'on':''}" data-go="${k}">${svg(i)}${l}</button>`).join('')+'<div class="sp"></div><div style="font-size:11px;color:#ffffff88;padding:0 8px">Data is saved automatically</div>';
+ document.getElementById('side').innerHTML=`<div class="brand"><div class="lg"><img src="${LOGO}" alt=""></div><div><b>JSS Business Desk</b><small>Quotes &amp; Invoices</small></div></div>`+NAV.map(([k,l,i])=>`<button class="nav ${V.view===k||(V.view==='edit'&&((k==='quotes'&&V.draft?.type==='quote')||(k==='invoices'&&V.draft?.type==='invoice')))?'on':''}" data-go="${k}">${svg(i)}${l}</button>`).join('')+'<div class="sp"></div><div style="font-size:11px;color:#ffffff88;padding:0 8px">Data is saved automatically</div>'+(window.__ONLINE?'<button class="nav" data-act="signout">Sign out</button>':'');
  document.getElementById('tabs').innerHTML=NAV.map(([k,l,i])=>`<button class="${V.view===k?'on':''}" data-go="${k}">${svg(i)}${l==='Dashboard'?'Home':l}</button>`).join('');
 }
 function go(v){V.view=v;V.q='';V.filter='all';if(v!=='edit')V.draft=null;render();window.scrollTo(0,0)}
@@ -116,7 +135,6 @@ function render(){
  const m=document.getElementById('main');
  const loading=Object.values(S.ready).some(x=>!x);
  let h='';
- if(window.__LOCAL)h+='<div class="notice">Data is stored in this browser only. Use Settings → Backup to export copies regularly, and use the same device.</div>';
  if(S.err)h+=`<div class="notice">${esc(S.err)}</div>`;
  if(!S.canWrite)h+=`<div class="notice">You have view-only access, so changes cannot be saved.</div>`;
  if(loading&&!S.err&&V.view!=='edit'){m.innerHTML=h+'<div class="empty">Loading your data…</div>';return}
@@ -287,6 +305,7 @@ document.addEventListener('click',async e=>{
  case'new-quote':case'new-invoice':V.draft=blank(a.slice(4));V.view='edit';render();window.scrollTo(0,0);break;
  case'back':go(D.type==='quote'?'quotes':'invoices');break;
  case'close':modal('');break;
+ case'signout':if(window.__SIGNOUT)await window.__SIGNOUT();break;
  case'add-line':D.lines.push({desc:'',qty:'1',unit:'each',price:''});render();break;
  case'rm-line':if(D.lines.length>1){D.lines.splice(+t.dataset.i,1);render()}break;
  case'save-doc':await saveDoc();break;
