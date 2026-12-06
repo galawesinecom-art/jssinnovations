@@ -109,7 +109,7 @@ const money=n=>'R '+r2(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const today=()=>new Date().toISOString().slice(0,10);
 const addDays=(d,n)=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)};
 const fmtD=d=>{if(!d)return'';const t=new Date(d+'T12:00:00');return t.toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'numeric'})};
-const DEF={name:'JSS Innovations (Pty) Ltd',address:'Kagiso, Mogale City',phone:'',email:'Jss.innovations.pty@gmail.com',contact:'Sinethemba Galawe',reg:'',vatNo:'',vatEnabled:true,vatRate:15,bank:'FNB',accName:'JSS Innovations (Pty) Ltd',accNo:'',branch:'',quotePrefix:'Q-',invPrefix:'INV-',validDays:30,payDays:14,quoteNote:'Prices are valid for the period stated above. Acceptance by signature or written order.',invNote:'Please use the invoice number as payment reference.'};
+const DEF={name:'JSS Innovations (Pty) Ltd',address:'Kagiso, Mogale City',phone:'',email:'Jss.innovations.pty@gmail.com',contact:'Sinethemba Galawe',reg:'2026/534174/07',vatNo:'',vatEnabled:true,vatRate:15,bank:'First National Bank (FNB)',accType:'Gold Business Account',accName:'J S S Innovations (Pty) Ltd',accNo:'63220859798',branch:'256955',quotePrefix:'Q-',invPrefix:'INV-',validDays:30,payDays:14,quoteNote:'Prices are valid for the period stated above. Acceptance by signature or written order.',invNote:'Please use the invoice number as payment reference.'};
 let S={co:{...DEF},customers:[],items:[],docs:[],counters:{},ready:{co:false,cu:false,it:false,dc:false,cn:false},canWrite:true};
 let V={view:'dash',q:'',filter:'all',draft:null,cid:null};
 let db=null;
@@ -184,7 +184,7 @@ function vSet(){
  return `<div class="top"><div><h1>Settings</h1><p class="sub">These details print on every quote and invoice.</p></div><button class="btn" data-act="save-co">Save settings</button></div>
  <div class="card"><h2>Company</h2><div class="grid">${f('name','Company name')}${f('contact','Contact person')}${f('address','Address')}${f('phone','Phone')}${f('email','Email','email')}${f('reg','Registration number')}</div></div>
  <div class="card"><h2>Tax</h2><div class="grid"><div class="f"><label>Charge VAT by default</label><select data-co="vatEnabled"><option value="true" ${c.vatEnabled?'selected':''}>Yes</option><option value="false" ${!c.vatEnabled?'selected':''}>No (not VAT registered)</option></select></div>${f('vatRate','VAT rate %','number')}${f('vatNo','VAT number')}</div></div>
- <div class="card"><h2>Banking details</h2><div class="grid">${f('bank','Bank')}${f('accName','Account name')}${f('accNo','Account number')}${f('branch','Branch code')}</div></div>
+ <div class="card"><h2>Banking details</h2><div class="grid">${f('bank','Bank')}${f('accType','Account type')}${f('accName','Account name')}${f('accNo','Account number')}${f('branch','Branch code')}</div></div>
  <div class="card"><h2>Numbering &amp; terms</h2><div class="grid">${f('quotePrefix','Quote prefix')}${f('invPrefix','Invoice prefix')}${f('validDays','Quote valid for (days)','number')}${f('payDays','Invoice due in (days)','number')}</div>
  <div class="f"><label>Quote note</label><textarea rows="2" data-co="quoteNote">${esc(c.quoteNote)}</textarea></div><div class="f"><label>Invoice note</label><textarea rows="2" data-co="invNote">${esc(c.invNote)}</textarea></div></div>
  <div class="card"><h2>Backup</h2><p class="sub">Download everything as a spreadsheet file you can keep.</p><div class="bar"><button class="btn alt" data-act="csv-inv">Export invoices (CSV)</button><button class="btn alt" data-act="csv-quote">Export quotes (CSV)</button><button class="btn alt" data-act="csv-cust">Export customers (CSV)</button></div></div>`;
@@ -287,7 +287,7 @@ async function makePdf(d){
  p.setDrawColor(...navy);p.setLineWidth(.5);p.line(128,y-3.5,W-M,y-3.5);row('TOTAL',money(t.total),true);
  if(!isQ&&paid(d)>0){row('Paid',money(paid(d)));row('BALANCE DUE',money(Math.max(0,t.total-paid(d))),true)}
  y+=4;if(y>235){p.addPage();y=18}
- if(!isQ||c.accNo){p.setFont('helvetica','bold');p.setFontSize(9);p.setTextColor(...navy);txt('BANKING DETAILS',M,y);p.setFont('helvetica','normal');p.setTextColor(...ink);let by=y+5;[['Bank',c.bank],['Account name',c.accName],['Account number',c.accNo],['Branch code',c.branch],['Reference',d.number]].filter(x=>x[1]).forEach(([k,v])=>{txt(k+': '+v,M,by);by+=4.5});y=by+2}
+ if(!isQ||c.accNo){p.setFont('helvetica','bold');p.setFontSize(9);p.setTextColor(...navy);txt('BANKING DETAILS',M,y);p.setFont('helvetica','normal');p.setTextColor(...ink);let by=y+5;[['Bank',c.bank],['Account type',c.accType],['Account name',c.accName],['Account number',c.accNo],['Branch code',c.branch],['Reference',d.number]].filter(x=>x[1]).forEach(([k,v])=>{txt(k+': '+v,M,by);by+=4.5});y=by+2}
  if(d.notes){p.setFont('helvetica','bold');p.setFontSize(9);p.setTextColor(...navy);txt('NOTES',M,y);p.setFont('helvetica','normal');p.setTextColor(...ink);let ny=y+5;p.splitTextToSize(d.notes,W-2*M).forEach(s=>{if(ny>278){p.addPage();ny=18}txt(s,M,ny);ny+=4.4});y=ny+2}
  if(isQ){if(y>250){p.addPage();y=20}y=Math.max(y+8,250);p.setDrawColor(...mute);p.setLineWidth(.2);p.line(M,y,M+70,y);p.line(W-M-60,y,W-M,y);p.setFontSize(8);p.setTextColor(...mute);txt('Authorised signature – '+c.name,M,y+4);txt('Customer acceptance / date',W-M-60,y+4)}
  const n=p.getNumberOfPages();for(let i=1;i<=n;i++){p.setPage(i);p.setFontSize(7.5);p.setTextColor(...mute);p.setFont('helvetica','normal');txt(c.name+(c.email?'  ·  '+c.email:'')+(n>1?`   Page ${i}/${n}`:''),W/2,291,{align:'center'})}
@@ -347,7 +347,7 @@ function boot(){
   if(!d){S.err='Saving is not available here. Sign in to Claude to use this app.';S.ready={co:true,cu:true,it:true,dc:true};render();return}
   db=d;
   try{const u=await claude.use('user');const can=u&&await u.can('data.write');if(can===false)S.canWrite=false}catch(e){}
-  sub(db.doc('settings/company'),'co',s=>{S.co={...DEF,...(s.exists?s.data():{})}});
+  sub(db.doc('settings/company'),'co',s=>{const st=s.exists?s.data():{};S.co={...DEF,...st};Object.keys(DEF).forEach(k=>{if(st[k]===''&&DEF[k]!=='')S.co[k]=DEF[k]})});
   sub(db.doc('settings/counters'),'cn',s=>{S.counters=s.exists?s.data():{}});
   sub(db.collection('customers'),'cu',s=>{S.customers=s.docs.map(x=>({id:x.id,...x.data()}))});
   sub(db.collection('items'),'it',s=>{S.items=s.docs.map(x=>({id:x.id,...x.data()}))});

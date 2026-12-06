@@ -115,6 +115,14 @@ section{padding-block:104px}
 .step h3{font-size:1.8rem;font-weight:800;margin-top:26px}
 .step p{color:var(--mute);margin:10px 0 0;font-size:.97rem}
 
+/* directors */
+.dirs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:48px}
+.dir{min-width:0;border-radius:20px;padding:30px 26px;background:linear-gradient(160deg,#101A3D,#0A1230);border:1px solid var(--line);position:relative;overflow:hidden}
+.dir::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--orange),transparent)}
+.mono{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);font-weight:900;font-size:2rem;color:#fff;background:linear-gradient(135deg,var(--orange),#c2530a);box-shadow:0 0 0 6px rgba(255,138,31,.15),0 10px 30px rgba(255,138,31,.25)}
+.dir h3{font-size:1.9rem;font-weight:800;line-height:1.05;margin-top:22px}
+.dir .role{font-family:var(--f-display);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.9rem;color:var(--orange);margin-top:8px}
+.dir p{color:var(--mute);margin:14px 0 0;font-size:.98rem}
 /* credentials */
 .creds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:52px}
 .cred{position:relative;min-width:0;border-radius:18px;padding:28px 26px;background:linear-gradient(160deg,#101A3D,#0A1230);border:1px solid var(--line);overflow:hidden}
@@ -260,7 +268,7 @@ button.pill.line{border:1.5px solid rgba(255,255,255,.35)}
       JSS <span>Innovations</span>
     </a>
     <div class="links">
-      <a href="#services">What we do</a><a href="#process">Process</a><a href="#credentials">Credentials</a><a href="#about">About</a>
+      <a href="#services">What we do</a><a href="#process">Process</a><a href="#credentials">Credentials</a><a href="#about">About</a><a href="#directors">Directors</a>
       <a class="pill" href="#contact">Get a quote</a>
     </div>
   </div>
@@ -386,6 +394,7 @@ button.pill.line{border:1.5px solid rgba(255,255,255,.35)}
       <div class="cred rv"><div class="k">CIDB</div><div class="v grad">1GB &amp; 1CE</div><div class="n">General building and civil engineering. CRS 10465239, valid to 3 Aug 2029.</div><div class="tick">Active</div></div>
       <div class="cred rv"><div class="k">NHBRC</div><div class="v grad">4000026625</div><div class="n">Registered home builder, Provisional 5. Valid to 1 Dec 2027.</div><div class="tick">Active</div></div>
       <div class="cred rv"><div class="k">CSD supplier no.</div><div class="v grad">MAAA1741937</div><div class="n">Registered on the Central Supplier Database.</div><div class="tick">Registered</div></div>
+      <div class="cred rv"><div class="k">B-BBEE</div><div class="v grad">Level 1</div><div class="n">100% black-owned Exempted Micro Enterprise. 135% procurement recognition, valid to 6 Jul 2027.</div><div class="tick">Active</div></div>
       <div class="cred rv"><div class="k">CIPC</div><div class="v grad">2026/534174/07</div><div class="n">JSS Innovations (Pty) Ltd.</div><div class="tick">Registered</div></div>
     </div>
   </div>
@@ -398,7 +407,7 @@ button.pill.line{border:1.5px solid rgba(255,255,255,.35)}
       <div class="eyebrow rv">About us</div>
       <h2 class="title rv"><span class="grad">Three young builders from Kagiso</span></h2>
       <p class="big rv">JSS Innovations was started by three young entrepreneurs who wanted to build in the community they grew up in.</p>
-      <p class="rv">We are a new company, so we keep our promises small and specific: clear rates, local workers and safe sites, with a health and safety file on every project. Our Managing Director is Sinethemba Galawe.</p>
+      <p class="rv">We are a new company, so we keep our promises small and specific: clear rates, local workers and safe sites, with a health and safety file on every project. Our Managing Director is Sinethemba Galawe, with directors Sizwe William Makhwalo and Boys Jacob Koloane.</p>
     </div>
     <ul class="facts rv" aria-label="Company facts">
       <li><span>Company</span><span>JSS Innovations (Pty) Ltd</span></li>
@@ -407,6 +416,19 @@ button.pill.line{border:1.5px solid rgba(255,255,255,.35)}
       <li><span>Hiring</span><span>Local workers from Kagiso</span></li>
       <li><span>Focus</span><span>Building and civil works</span></li>
     </ul>
+  </div>
+</section>
+
+<section id="directors">
+  <div class="wrap">
+    <div class="eyebrow rv">Our directors</div>
+    <h2 class="title rv"><span class="grad">The people who run your project</span></h2>
+    <p class="sub rv">Three directors, each with a clear job, so you always know who is responsible.</p>
+    <div class="dirs">
+      <div class="dir rv"><div class="mono" aria-hidden="true">SG</div><h3>Sinethemba Galawe</h3><div class="role">Managing Director</div><p>Leads JSS Innovations and is your first point of contact on every quote. Responsible for tenders, pricing, client relationships and keeping the company registered and compliant.</p></div>
+      <div class="dir rv"><div class="mono" aria-hidden="true">SM</div><h3>Sizwe William Makhwalo</h3><div class="role">Director &middot; Site Manager</div><p>Runs the site on every tender and project. Plans the daily work, directs the crew, checks quality against the specification and keeps the job on programme.</p></div>
+      <div class="dir rv"><div class="mono" aria-hidden="true">BK</div><h3>Boys Jacob Koloane</h3><div class="role">Director &middot; Process &amp; Safety</div><p>Looks after how we work. Sets up the processes, the health and safety file and the site rules on every project, so work is done safely and properly documented.</p></div>
+    </div>
   </div>
 </section>
 
